@@ -63,8 +63,8 @@ input,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid v
 <section class="band" id="own" style="border-top:1px solid var(--line)"><div class="in"><h2>This phone</h2>
 <p>Your records are kept on this phone only. If you clear the app’s data or uninstall it, they are gone, so save a backup every week.</p>
 <div class="row"><button id="bk">Save a backup</button><button id="ins" hidden>Install the app</button></div>
-<label for="rs" style="display:block;font-weight:700;margin:20px 0 6px">Restore a backup, or add my lessons file</label><input id="rs" type="file">
-<form id="pn"><label for="np" style="display:block;font-weight:700;margin:20px 0 6px">Set a PIN, 4 to 8 digits (leave empty to remove it)</label><div class="row"><input id="np" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="flex:1"><button>Save PIN</button></div></form><button id="fps" style="margin-top:20px">Use my fingerprint</button><p style="margin:24px 0 0;color:var(--soft);font-size:14px">Version 6, 28 December 2026</p></div></section>
+<label for="rs" style="display:block;font-weight:700;margin:20px 0 6px">Restore a backup, or add my lessons file</label><input id="rs" type="file"><p id="lst" style="margin-top:10px"></p>
+<form id="pn"><label for="np" style="display:block;font-weight:700;margin:20px 0 6px">Set a PIN, 4 to 8 digits (leave empty to remove it)</label><div class="row"><input id="np" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="flex:1"><button>Save PIN</button></div></form><button id="fps" style="margin-top:20px">Use my fingerprint</button><p style="margin:24px 0 0;color:var(--soft);font-size:14px">Version 7, 28 December 2026</p></div></section>
 <script>
 {
 const K='onething',PK='onething-pin',$=i=>document.getElementById(i),subs=new Set();
@@ -78,7 +78,7 @@ window.claude={use:async()=>{try{keep();return db}catch{return null}}};
 navigator.storage?.persist?.();
 const msg=s=>{$('msg').textContent=s;$('msg').hidden=false;setTimeout(()=>$('msg').hidden=true,5000)};
 $('bk').onclick=()=>{const o={app:[],days:[],parked:[]};for(const p in M){const[c,id]=p.split('/');(o[c]??=[]).push({id,data:M[p]})}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='OneThing backup.json';a.click();msg('Backup saved in your Downloads. Copy it to Google Drive.')};
-$('rs').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text()),n={...M};if(o.kind==='onething-lessons'&&Array.isArray(o.lessons)){localStorage.setItem('onething-lessons',JSON.stringify(o));return location.reload()}if(!Array.isArray(o.app)||!Array.isArray(o.days))throw 0;for(const c of['app','days','parked'])for(const d of o[c]||[])if(typeof d.id==='string'&&d.data&&typeof d.data==='object')n[c+'/'+d.id]=d.data;M=n;keep();location.reload()}catch{msg('That is not a OneThing backup file.')}};
+$('rs').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text()),n={...M};if(o.kind==='onething-lessons'&&Array.isArray(o.lessons)){localStorage.setItem('onething-lessons',JSON.stringify(o));msg(o.lessons.length+' lessons added. Opening again…');return setTimeout(()=>location.reload(),1500)}if(!Array.isArray(o.app)||!Array.isArray(o.days))throw 0;for(const c of['app','days','parked'])for(const d of o[c]||[])if(typeof d.id==='string'&&d.data&&typeof d.data==='object')n[c+'/'+d.id]=d.data;M=n;keep();location.reload()}catch{msg('That is not a OneThing backup file.')}};
 const hash=async(p,s)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 const pin=()=>localStorage.getItem(PK),FK='onething-finger',fk=()=>localStorage.getItem(FK),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 const face=()=>{$('fps').textContent=fk()?'Stop using my fingerprint':'Use my fingerprint';$('fpo').hidden=!fk()};
@@ -136,17 +136,19 @@ const https=u=>/^https:\/\//.test(u||'')?u:'';
 const course=n=>/\bgtg\b/i.test(n)?'gtg':/\bapi\b|siee/i.test(n)?'siee':/bible/i.test(n)?'bible':'';
 const lessonsOf=c=>LS.lessons.filter(l=>l.course===c&&l.date).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 const lessonNow=c=>{const L=lessonsOf(c),t=dk();return L.find(l=>l.date===t)||L.filter(l=>l.date<t).pop()||L[0]};
-const mat=b=>{const c=course(b.n);if(c==='bible')return(https(LS.links.bible)?`<a class="mt" href="${esc(LS.links.bible)}" target="_blank" rel="noopener">Open the Bible app</a>`:'')+(https(LS.links.blog)?`<a class="mt" href="${esc(LS.links.blog)}" target="_blank" rel="noopener">Open the blog</a>`:'');const l=c&&lessonNow(c);return l?`<button class="mt" data-a="read" data-v="${esc(l.id)}">Open lesson${l.code?' '+esc(l.code):''}</button>`:''};
+const has=()=>LS.lessons.length>0;
+const mat=b=>{const c=course(b.n);if(c&&!has())return'<button class="mt" data-a="addfile">Add my lessons file</button>';if(c==='bible')return(https(LS.links.bible)?`<a class="mt" href="${esc(LS.links.bible)}" target="_blank" rel="noopener">Open the Bible app</a>`:'')+(https(LS.links.blog)?`<a class="mt" href="${esc(LS.links.blog)}" target="_blank" rel="noopener">Open the blog</a>`:'');const l=c&&lessonNow(c);return l?`<button class="mt" data-a="read" data-v="${esc(l.id)}">Open lesson${l.code?' '+esc(l.code):''}</button>`:''};
 const am=m=>{m=(m+1440)%1440;const H=Math.floor(m/60);return(H%12||12)+':'+String(m%60).padStart(2,'0')+(H<12?' am':' pm')},hmn=s=>{const[a,b]=String(s).split(':');return+a*60+ +b};
 const times=()=>{const P0=plan.plans[T.kind]||[];let c=hmn(plan.duties[T.kind]||'08:00');return T.blocks.map((b,i)=>{const t=b.t||(P0.length===T.blocks.length?P0[i].t:'');if(!t&&T.kind==='shift')return'At any free moment';const s=t?hmn(t):c;c=s+b.m+(plan.rest[T.kind]||0);return am(s)+' to '+am(s+b.m)})};
 const split=b=>{const m=/^(?:([A-Za-z]+), )?(\d{1,2}):(\d\d) (am|pm): (.+)$/.exec(b.n);return b.t||!m?b:{...b,t:String(+m[2]%12+(m[4]==='pm'?12:0)).padStart(2,'0')+':'+m[3],n:m[5][0].toUpperCase()+m[5].slice(1)+(m[1]==='Lunch'?' (at lunch)':'')}};
 const VISIT='Visit one person this week',visited=()=>{const w=(new Date().getDay()+6)%7,mon=dk(-w);return days.some(d=>d.date>=mon&&(d.care||{})[VISIT])};
 const chat=()=>/^https:\/\/claude\.ai\//.test(plan.chat||'')?plan.chat:'https://claude.ai/';
 function draw(){
+ $('lst').textContent=has()?`Lessons in this app: ${LS.lessons.length}.`:'No lessons in this app yet.';
  const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;
  $('now').innerHTML=hero();
  const c=cur(),tm=T?times():[];
- $('today').innerHTML=T?`<ol class="list">${T.blocks.map((b,i)=>`<li class="${b.s==='todo'?'':'done'}"><span class="m">${b.s==='todo'?b.m:mins(b)}</span><span class="t"><strong>${esc(b.n)}</strong><small>${b.s==='done'?(b.note?'Finished: '+esc(b.note):'Done'):b.s==='skip'?'Skipped: '+esc(b.note):i===c?'This is the one thing now':'Waits its turn'}</small><small class="tm">${tm[i]}</small>${b.s==='skip'?'':mat(b)}</span>${b.s!=='todo'?`<button class="quiet" data-a="reopen" data-v="${i}">Reopen</button>`:''}</li>`).join('')}</ol>${T.blocks.every(b=>b.s==='todo'&&!b.sec&&!b.start)?'<button class="quiet" data-a="rekind" style="color:var(--link)">Change the kind of day</button>':''}`:'<p>Your list appears once you choose the kind of day above.</p>';
+ $('today').innerHTML=T?`<ol class="list">${T.blocks.map((b,i)=>`<li class="${b.s==='todo'?'':'done'}"><span class="m">${b.s==='todo'?b.m:mins(b)}</span><span class="t"${course(b.n)?` data-a="go" data-v="${i}" role="button" tabindex="0" style="cursor:pointer"`:''}><strong${course(b.n)?' style="text-decoration-line:underline"':''}>${esc(b.n)}</strong><small>${b.s==='done'?(b.note?'Finished: '+esc(b.note):'Done'):b.s==='skip'?'Skipped: '+esc(b.note):i===c?'This is the one thing now':'Waits its turn'}</small><small class="tm">${tm[i]}</small>${b.s==='skip'?'':mat(b)}</span>${b.s!=='todo'?`<button class="quiet" data-a="reopen" data-v="${i}">Reopen</button>`:''}</li>`).join('')}</ol>${T.blocks.every(b=>b.s==='todo'&&!b.sec&&!b.start)?'<button class="quiet" data-a="rekind" style="color:var(--link)">Change the kind of day</button>':''}`:'<p>Your list appears once you choose the kind of day above.</p>';
  const tk=(a,v,on,t,x='')=>`<button class="tick" data-a="${a}" data-v="${v}" aria-pressed="${on}"><i></i><span>${esc(t)}${x}</span></button>`;
  $('rep').innerHTML=T?`<h2>Daily report</h2><p>Tick what you did today, then send it to Claude.</p>${T.blocks.map((b,i)=>tk('tick',i,b.s==='done',b.n,b.s==='skip'?' (skipped)':'')).join('')}${plan.care.map((x,i)=>tk('care',i,!!(T.care||{})[x],x)).join('')}${T.kind==='shift'?'':tk('visit',0,visited(),VISIT)}<label for="say">Anything you want to tell Claude? (optional)</label><textarea id="say" rows="3">${esc(D.say)}</textarea><a id="send" href="${esc(chat())}" target="_blank" rel="noopener">Send my report to Claude</a><p style="margin-top:12px">This copies your report and opens Claude. Press and hold in the message box, tap Paste, then send.</p>`:'';
  const pl=k=>parks.filter(p=>(p.kind||'')===k);
@@ -178,7 +180,9 @@ function openL(id){const l=LS.lessons.find(x=>x.id===id);if(!l)return;const A=le
 const act={
  begin(v){T={date:dk(),kind:v,blocks:plan.plans[v].map(b=>({n:b.n,t:b.t||'',m:+b.m,s:'todo',sec:0,start:0,note:''})),care:{},rest:0,in:was||Date.now()};was=0;saveDay()},
  rekind(){was=T.in||0;write('days/'+T.date,null);days=days.filter(d=>d.date!==T.date);T=null;draw()},
- start(){sound();const b=T.blocks[cur()];b.start=Date.now();T.rest=0;mode='';saveDay();const l=/gtg|siee/.test(course(b.n))&&lessonNow(course(b.n));if(l)openL(l.id)},
+ start(){sound();const b=T.blocks[cur()],first=!b.sec;b.start=Date.now();T.rest=0;mode='';saveDay();if(first||course(b.n)!=='bible')act.go(cur())},
+ go(v){const c=course(T.blocks[v].n);if(!c)return;if(!has())return say('Your lessons are not in the app yet. Tap "Add my lessons file".');if(c==='bible'){const u=https(LS.links.bible)||https(LS.links.blog);if(u)window.open(u,'_blank','noopener');return}const l=lessonNow(c);l?openL(l.id):say('There is no lesson for this task yet.')},
+ addfile(){say('Choose My OneThing lessons.json from your Downloads.');$('rs').click()},
  read(v){openL(v)},closeL(){$('rdr').hidden=true;document.body.style.overflow='';draw()},
  ten(){const b=T.blocks[cur()];b.m=10;act.start()},
  pause(){stop(T.blocks[cur()]);saveDay()},
@@ -201,6 +205,7 @@ const act={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&(ready||b.dataset.a==='retry'))act[b.dataset.a](b.dataset.v,b.dataset.id)});
 document.addEventListener('click',e=>{const s=e.target.closest('#send');if(!s)return;const t=report(),ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.top='0';document.body.append(ta);ta.select();try{document.execCommand('copy')}catch{}ta.remove();navigator.clipboard?.writeText(t).catch(()=>{});say('Report copied. Paste it in Claude.')});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.p&&P){const k=t.dataset.p.split('.'),l=k.pop();k.reduce((o,x)=>o[x],P)[l]=t.type==='number'?+t.value:t.value}else D[t.id]=t.value;window.claude?.hot?.snapshot(()=>({D,P,mode}))});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset?.a==='go')e.target.click()});
 document.addEventListener('submit',e=>{e.preventDefault();if(!ready)return say('Still opening. Try again in a moment.');const f=e.target;
  if(f.id==='pf'){const t=$('pt').value.trim();if(!t)return;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),r={text:t,kind:'',at:Date.now()};parks.push({id,...r});write('parked/'+id,r);$('pt').value='';D.pt='';say('Parked. Back to the block.');draw()}
  if(f.id==='ff'){const n=$('fn').value.trim();if(!n)return;const b=T.blocks[cur()];stop(b);b.s=f.dataset.k;b.note=n;mode='';D.fn='';if(b.s==='done'&&T.blocks.some(x=>x.s==='todo'))T.rest=Date.now()+Math.min(plan.rest[T.kind]||15,Math.max(5,b.m))*60000;saveDay()}
