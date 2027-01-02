@@ -86,7 +86,7 @@ details.dn{border-top:1px solid var(--line)}details.dn summary{display:flex;gap:
 <p>Your records are kept on this phone only. If you clear the app’s data or uninstall it, they are gone, so save a backup every week.</p>
 <div class="row"><button id="bk">Save a backup</button><button id="ins" hidden>Install the app</button></div>
 <label for="rs" style="display:block;font-weight:700;margin:20px 0 6px">Restore a backup, or add my lessons or drawings file</label><input id="rs" type="file"><p id="lst" style="margin-top:10px"></p>
-<form id="pn"><label for="np" style="display:block;font-weight:700;margin:20px 0 6px">Set a PIN, 4 to 8 digits (leave empty to remove it)</label><div class="row"><input id="np" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="flex:1"><button>Save PIN</button></div></form><button id="fps" style="margin-top:20px">Use my fingerprint</button><p style="margin:24px 0 0;color:var(--soft);font-size:14px">Version 20, 2 January 2027</p></div></section>
+<form id="pn"><label for="np" style="display:block;font-weight:700;margin:20px 0 6px">Set a PIN, 4 to 8 digits (leave empty to remove it)</label><div class="row"><input id="np" type="password" inputmode="numeric" autocomplete="off" maxlength="8" style="flex:1"><button>Save PIN</button></div></form><button id="fps" style="margin-top:20px">Use my fingerprint</button><p style="margin:24px 0 0;color:var(--soft);font-size:14px">Version 21, 2 January 2027</p></div></section>
 <script>
 const idb=()=>new Promise((y,n)=>{const q=indexedDB.open('onething-drawings',1);q.onupgradeneeded=()=>q.result.createObjectStore('d');q.onsuccess=()=>y(q.result);q.onerror=()=>n(q.error)});
 const dget=async k=>{const d=await idb();return new Promise((y,n)=>{const q=d.transaction('d').objectStore('d').get(k);q.onsuccess=()=>{d.close();y(q.result)};q.onerror=()=>{d.close();n(q.error)}})};
@@ -327,12 +327,12 @@ return h=>{const el=document.createElement('div');el.className='drill';let mine=
   const r=Object.entries(SHARE).flatMap(([k,n])=>take(A.filter(x=>x.c===k),n,s,t,false));
   if(r.length<SIZE){const have=new Set(r.map(x=>x.i));r.push(...take(A.filter(x=>!have.has(x.i)),SIZE-r.length,s,t,true))}return mix(r)}
  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),now=()=>new Date(Date.now()-216e5);
- /* make the sets for today and for working days that passed without opening the app */
+ /* the first set comes on the day he starts, weekend or not; after that Monday to Friday. Make the sets for today and for working days that passed without opening the app */
  function sets(){const s=S();if(!B().q.length||h.ok&&!h.ok())return s;const n=now(),t=iso(n),first=Object.keys(s.w).sort()[0];let ch=false;
-  for(let b=7;b>=0;b--){const d=new Date(n);d.setDate(d.getDate()-b);const k=iso(d),wd=d.getDay();if(!TURN[wd]||s.w[k]||(k!==t&&(!first||k<first)))continue;
+  for(let b=7;b>=0;b--){const d=new Date(n);d.setDate(d.getDate()-b);const k=iso(d),wd=d.getDay();if(s.w[k]||(!TURN[wd]&&(first||k!==t))||(k!==t&&(!first||k<first)))continue;
    let lt='';const A=every(),used=new Set(Object.values(s.w).flat().filter(x=>!x[1]).map(x=>x[0])),one=cats=>{for(const kat of cats){const P=A.filter(x=>x.c===kat&&!used.has(x.i)&&(kat!=='oth'||x.t!==lt));if(!P.length)continue;
      const due=P.filter(x=>s.p[x.i]&&s.p[x.i][1]<=day()),bad=due.filter(x=>s.p[x.i][0]===0),nw=P.filter(x=>!s.p[x.i]),x=bad.length?R(bad):due.length&&(d.getDate()%2||!nw.length)?R(due):nw.length?spread(nw)[0]:R(P);used.add(x.i);lt=x.t;return[x.i,0]}return null};
-   s.w[k]=[one(['gtg']),one(['gtg']),one([TURN[wd],'siee','edg','atex']),one(['oth'])].filter(Boolean);ch=true}
+   s.w[k]=[one(['gtg']),one(['gtg']),one([TURN[wd]||'siee','siee','edg','atex']),one(['oth'])].filter(Boolean);ch=true}
   for(const k of Object.keys(s.w).sort().slice(0,-15)){delete s.w[k];ch=true}
   if(ch)h.save(s);return s}
  /* main questions wait until they are answered; the others may be let go */
@@ -345,7 +345,7 @@ return h=>{const el=document.createElement('div');el.className='drill';let mine=
  function home(){cur=null;const z=status(),s=S(),t=day(),d=s.d[t]||[0,0],all=every(),A=open(),nx=z.today.find(o=>!o.open&&!o.st),T=[...new Set(all.filter(x=>x.c==='oth').map(x=>x.t))].sort();
   const sp=Object.values(s.p).filter(x=>x[2]>1&&x[4]&&x[5]),av=i=>Math.round(sp.reduce((a,x)=>a+x[i],0)/sp.length);
   el.innerHTML=`${B().q.length&&B().v>1?'':`<p><b>${B().q.length?'There is a newer questions file with EDG, ATEX and Others.':'Your questions are not here yet.'}</b> ${h.missing||''}</p>`}
-  ${B().q.length?`<h3>Today’s 4 questions</h3>${z.today.length?`<ul class="dqw">${z.today.map(o=>`<li><span>${WHEN[o.i][0]}: <b>${E(NAME[o.x.c])}</b></span><span>${o.st?o.st===1?'Right':'Missed':o.open?'Waiting':o.i===1?'Opens at 12':'Opens at 18'}</span></li>`).join('')}</ul>`:'<p>The 4 questions come from Monday to Friday. Today, practise below.</p>'}
+  ${B().q.length?`<h3>Today’s 4 questions</h3>${z.today.length?`<ul class="dqw">${z.today.map(o=>`<li><span>${WHEN[o.i][0]}: <b>${E(NAME[o.x.c])}</b></span><span>${o.st?o.st===1?'Right':'Missed':o.open?'Waiting':o.i===1?'Opens at 12':'Opens at 18'}</span></li>`).join('')}</ul>`:'<p>Weekend: no new set today. The next 4 come on Monday. Practise below.</p>'}
   ${z.late.length?`<p><b>${z.late.length} main ${z.late.length===1?'question':'questions'} from earlier days still ${z.late.length===1?'waits':'wait'} for you.</b></p>`:''}
   ${z.ready.length?btn('set',z.ready.length===1?'Answer it now':`Answer ${z.ready.length} now`,'main'):z.today.length?`<p>${nx?'Nothing waits now. ':z.today.every(o=>o.st)?'All done for today. ':''}</p>`:''}`:''}
   <h3>Practise more</h3><div class="dqs" role="group" aria-label="Subject">${Object.entries(SHORT).map(([k,v])=>`<button type="button" data-dq="c" data-v="${k}" aria-pressed="${c===k}">${v}</button>`).join('')}</div>
